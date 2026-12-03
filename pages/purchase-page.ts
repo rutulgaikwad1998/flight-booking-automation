@@ -1,16 +1,5 @@
 import { Page } from '@playwright/test';
-
-export interface PassengerDetails {
-  name: string;
-  address: string;
-  city: string;
-  state: string;
-  zipCode: string;
-  cardType: string;
-  creditCardNumber: string;
-  creditCardMonth: string;
-  creditCardYear: string;
-}
+import type { PassengerDetails } from '../test-data/passenger-data';
 
 export class PurchasePage {
   constructor(private readonly page: Page) {}
@@ -25,6 +14,7 @@ export class PurchasePage {
     await this.page.locator('#creditCardNumber').fill(details.creditCardNumber);
     await this.page.locator('#creditCardMonth').fill(details.creditCardMonth);
     await this.page.locator('#creditCardYear').fill(details.creditCardYear);
+    await this.page.locator('#nameOnCard').fill(details.nameOnCard);
   }
 
   async purchaseFlight(): Promise<void> {

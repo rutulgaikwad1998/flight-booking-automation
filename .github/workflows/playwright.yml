@@ -2,11 +2,20 @@ name: Playwright Tests
 
 on:
   push:
+    branches: [main, dev]
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   test:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     env:
       BASE_URL: ${{ secrets.BASE_URL }}
@@ -52,3 +61,4 @@ jobs:
             allure-report/
             test-results/
           if-no-files-found: ignore
+          retention-days: 14

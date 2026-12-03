@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "description": "Playwright TypeScript automation for the BlazeDemo flight-booking assessment",
+  "engines": {
+    "node": "^20.19.0 || >=22.13.0",
+    "npm": ">=10"
+  },
   "scripts": {
     "pretest": "node -e \"require('fs').rmSync('allure-results', { recursive: true, force: true })\"",
     "test": "playwright test",

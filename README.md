@@ -1,86 +1,207 @@
 # BlazeDemo Flight Booking Automation
 
-A TypeScript, Playwright Test, and Page Object Model (POM) framework for the Dyad Technologies Scenario 4 assessment. It searches Boston to London, dynamically selects the cheapest listed flight, completes a demo booking, and checks its confirmation.
+A TypeScript and Playwright Test framework for automating the BlazeDemo flight-booking scenario from the Dyad Technologies assessment. The test searches Boston to London, selects the cheapest available flight dynamically, completes a demo booking, and validates the confirmation.
 
-## Technology and prerequisites
+## What the framework covers
 
-- Node.js 18 or newer and npm
-- Java 11 or newer (required by the Allure Commandline report generator)
-- Chromium installed through Playwright
-- TypeScript, Playwright Test, Faker, `allure-playwright`, and Allure Commandline
+- Page Object Model (POM) separation between browser interactions and test assertions.
+- Dynamic extraction and price comparison of available flights.
+- Faker-generated passenger data for each test run.
+- Allure steps, metadata, attachments, and HTML reporting.
+- Screenshots and traces retained when tests fail.
+- GitHub Actions execution on `main`/`dev` pushes, pull requests, and manual dispatch.
 
-## Installation
+## Tools and prerequisites
+
+| Tool/package | Purpose |
+| --- | --- |
+| Node.js 22.13+ (or 20.19+) and npm 10+ | Runtime and dependency management |
+| `@playwright/test` | Browser automation, assertions, and test runner |
+| `typescript` and `@types/node` | TypeScript compilation and Node.js types |
+| `@faker-js/faker` | Fresh fictional passenger data |
+| `allure-playwright` | Playwright reporter that writes Allure results |
+| `allure-js-commons` | Allure steps, labels, parameters, and attachments |
+| `allure-commandline` | Generates and serves the HTML report |
+| `dotenv` | Loads local environment settings from `.env` |
+| Java 17+ | Required by Allure Commandline |
+
+Playwright Chromium is required. Install it through the commands below; CI installs its Linux system dependencies as well.
+
+## Local setup
+
+From the repository root, run:
 
 ```powershell
-npm install
+npm ci
 npx playwright install chromium
-```
-
-Create a local `.env` from the tracked example and set the target base URL:
-
-```powershell
 Copy-Item .env.example .env
 ```
 
-Edit `.env` to set `BASE_URL`. The local `.env` is ignored by Git; `.env.example` documents the variable without containing secrets. The framework fails fast if `BASE_URL` is missing or blank.
+For macOS/Linux Bash:
 
-### GitHub Actions
-
-The workflow in `.github/workflows/playwright.yml` reads `BASE_URL` from the repository Actions secret. Add a repository secret named `BASE_URL` under **Settings → Secrets and variables → Actions**. The workflow never writes the secret value into the repository. The test job requires this secret; it intentionally does not fall back to a public URL if the secret is unavailable.
-
-The workflow installs dependencies and Chromium, type-checks, runs the test, generates an Allure report, and uploads reports and failure artifacts.
-
-## Run and report
-
-```powershell
-npm test
-npm run test:headed
-npm run test:debug
-npm run typecheck
+```bash
+npm ci
+npx playwright install chromium
+cp .env.example .env
 ```
 
-Allure is the primary test report. After a test run, generate and open the HTML report:
+Set `BASE_URL` in `.env` to the BlazeDemo base URL. `.env.example` contains the variable name and a non-secret example value. The framework fails fast when `BASE_URL` is missing or blank.
+
+Run the test and type-check:
+
+```powershell
+npm run typecheck
+npm test
+```
+
+Optional Playwright modes:
+
+```powershell
+npm run test:headed
+npm run test:debug
+```
+
+## Framework structure
+
+```text
+config/
+  environment.ts             Loads and validates BASE_URL
+pages/
+  home-page.ts               Opens BlazeDemo and searches for flights
+  flight-results-page.ts     Reads flight details and selects a result
+  purchase-page.ts           Enters passenger and demo payment details
+  confirmation-page.ts       Reads booking confirmation data
+test-data/
+  passenger-data.ts          Creates per-run Faker passenger data
+tests/
+  flight-booking.spec.ts     End-to-end scenario, assertions, and Allure reporting
+utils/
+  flight-pricing.ts          Finds the lowest-priced flight
+  logger.ts                  Provides structured test logging
+  money.ts                   Parses displayed currency values
+.github/workflows/
+  playwright.yml             GitHub Actions test workflow
+playwright.config.ts         Browser, reporter, retries, and failure artifacts
+tsconfig.json                TypeScript compiler settings
+package.json                 Commands and development dependencies
+```
+
+### Page Object Model
+
+Each page class owns the locators and actions for one page. For example, `FlightResultsPage` extracts airline, flight number, and price, then selects the row identified by the test. The test itself coordinates the journey and owns the scenario assertions. Shared utilities handle pricing, money parsing, logging, and data generation.
+
+Locators use Playwright's auto-waiting behavior. The framework does not use fixed sleeps.
+
+### Test scenario and validations
+
+The test opens BlazeDemo, searches Boston to London, extracts the available flight details, and selects the cheapest flight. It then enters Faker-generated passenger data and demo payment details, including the generated passenger name in the **Name on Card** field. After purchase, it captures the booking ID, amount, and masked card details.
+
+The assessment's four required criteria are implemented as real, hard assertions:
+
+1. **Flight availability:** at least one flight must be listed.
+2. **Cheapest-flight selection:** the test independently re-reads every price from the results table's price column, checks that the price count matches the flight count, verifies the chosen fare equals the displayed minimum, and checks that no listed fare is lower.
+3. **Booking ID:** the confirmation must contain a non-empty booking ID.
+4. **Amount verification:** the confirmed amount in cents must equal the selected flight price in cents.
+
+The test also validates that the confirmation amount has a valid currency format and is positive. It attaches the available flights, booking confirmation, and fare comparison as JSON using `testInfo.attach()` before the final amount assertion.
+
+### Known BlazeDemo defect (criterion 4)
+
+The amount-equality assertion is intentionally enabled because the assessment requires it. On the live site, BlazeDemo has been observed to show **United UA954 / $400 / total $914.76** on the purchase page and **$555 USD** on the confirmation page, regardless of the selected flight (for example, a cheapest fare of **$200.98**).
+
+As a result, criterion 4 is expected to fail against the current live site. This is a reported product defect, not a framework error: criteria 1–3 and the preceding booking steps pass, and the `amount-comparison.json` attachment is recorded before the failing assertion as evidence. The assertion is not suppressed with `test.fail()`, `expect.soft()`, or a skip. If BlazeDemo fixes its amount behavior, the same test should pass without changing the assertion.
+
+### Dynamic test data with Faker
+
+`createPassengerData()` in `test-data/passenger-data.ts` generates a new fictitious passenger name, address, city, state, ZIP code, and future card expiration date for each test execution. This prevents the test from relying on a static passenger profile.
+
+The card type and four-digit dummy card value are intentionally fixed for BlazeDemo's demo form. The test does not use or generate real payment information. The confirmation parser masks the card value before it is logged or attached.
+
+## Allure reports
+
+### Generate and view a report locally
+
+After running the test, generate the HTML report and start the local report server:
 
 ```powershell
 npm run allure:generate
 npm run allure:open
 ```
 
-The report is generated in `allure-report/` from raw results in `allure-results/`. Failure screenshots and traces are also retained in `test-results/`. Playwright attaches workflow details and confirmation data to the test report.
+The generated report is in `allure-report/`; raw results are in `allure-results/`. Java 17+ must be installed and available on `PATH`.
 
-## Framework architecture
+### View an Allure report downloaded from GitHub Actions
 
-```text
-config/       Environment settings, including the configurable base URL
-pages/        Home/search, flight results, purchase, and confirmation page objects
-test-data/    Faker-generated passenger details and safe demo payment data
-tests/        End-to-end workflow, reporting steps, and assertions
-utils/        Structured logger, currency parser, and cheapest-flight helper
+The workflow uploads an artifact named `playwright-allure-results`, containing the generated report, raw results, and Playwright failure artifacts.
+
+1. Open the repository's **Actions** tab and select the completed **Playwright Tests** workflow run.
+2. Download `playwright-allure-results` from the run's **Artifacts** section. GitHub downloads it as a ZIP file.
+3. Open PowerShell in the cloned project root (the folder containing `package.json`). Extract the ZIP and open the generated report:
+
+   ```powershell
+   Expand-Archive -LiteralPath "$HOME\Downloads\playwright-allure-results.zip" -DestinationPath ".\downloaded-ci-artifacts" -Force
+   npm ci
+   npx allure open ".\downloaded-ci-artifacts\allure-report"
+   ```
+
+   Change the ZIP path if your browser saved it somewhere else. Run `npm ci` once if the project dependencies are not installed. Java 17+ must be available on `PATH`. `npx allure open` starts a local report server and opens the report in your browser; keep the terminal open while viewing it, then press `Ctrl+C` to stop the server.
+
+If the ZIP contains only `allure-results` and no generated `allure-report` folder, generate the report from those extracted raw results:
+
+```powershell
+npx allure generate `
+  ".\downloaded-ci-artifacts\allure-results" `
+  --clean `
+  -o ".\downloaded-ci-artifacts\allure-report"
+npx allure open ".\downloaded-ci-artifacts\allure-report"
 ```
 
-`playwright.config.ts` configures Chromium, headless execution, retries in CI, Allure reporting, and screenshot/trace artifacts on failure. Page objects contain page interactions and extraction; the test orchestrates the workflow and owns its assertions. Locators use Playwright auto-waiting; no fixed sleeps are used.
+The `test-results/` directory in the same artifact contains failure screenshots and traces. To inspect a trace:
 
-## Scenario and validations
+```powershell
+npx playwright show-trace ".\downloaded-ci-artifacts\test-results\<trace-file>.zip"
+```
 
-The test searches Boston to London, verifies and extracts all available airline/flight-number/price details, calculates the minimum price from the live results, and selects that row. It enters dummy passenger/payment information, submits the booking, then captures the booking ID, amount, and masked card number.
+Replace `<trace-file>.zip` with the trace filename present in the extracted folder.
 
-The test contains assertions for:
+## GitHub Actions / CI execution
 
-1. At least one flight is available.
-2. The calculated cheapest flight equals the minimum displayed price.
-3. The confirmation contains a generated booking ID.
-4. The confirmed amount is a valid positive currency amount. The fare comparison is captured in Allure, but strict equality is not asserted because the live site returns inconsistent amounts.
+The workflow at `.github/workflows/playwright.yml` runs on pushes to `main` or `dev`, pull requests, and manual dispatch:
 
-Available flights and the cheapest option, plus confirmation details, are attached as JSON. Structured logs include timestamps and workflow data. Passenger names, addresses, cities, states, ZIP codes, and future card expiration dates are generated with Faker for each run. The demo uses only a four-digit dummy card value; confirmation output is masked, and all generated passenger values are fictitious test data.
+- To start a run manually, open the repository's **Actions** tab, select **Playwright Tests**, and choose **Run workflow**.
 
-Passenger data in `test-data/passenger-data.ts` is dummy demo data only. Never substitute real personal or payment information.
+The job runs on Ubuntu, has a 15-minute timeout, and cancels an older run when a newer run for the same workflow/ref starts. It performs these steps:
 
-## Known BlazeDemo limitation and amount validation
+1. Checks out the repository with read-only `contents` permission.
+2. Sets up Node.js 22 and Java 17.
+3. Installs the locked npm dependencies with `npm ci`.
+4. Installs Chromium and its Linux dependencies.
+5. Runs `npm run typecheck` and `npm test`.
+6. Generates the Allure HTML report when results exist.
+7. Uploads Allure results/report and Playwright failure artifacts, including when a test fails; artifacts are retained for 14 days.
 
-The live site currently returns inconsistent price data across the booking flow. During verification, the results page showed a cheapest fare of `$200.98`, the purchase page displayed a different fare (`$400`), and the confirmation showed `$555 USD`. Since these values do not match, the live site cannot satisfy the assessment's strict fare-equality check. Per the agreed adaptation, the test verifies the confirmation amount is a valid positive currency amount, records whether it matches the selected fare, and logs/attaches any discrepancy rather than using a hardcoded expected total. This is a documented deviation from the PDF's amount-equality criterion.
+### Configure the CI URL
+
+Add a repository Actions secret named `BASE_URL`:
+
+1. Open **Settings → Secrets and variables → Actions**.
+2. Select **New repository secret**.
+3. Set the name to `BASE_URL` and the value to the target base URL.
+
+The workflow injects this secret as an environment variable. It is not written to the repository or included as an Allure parameter. GitHub does not expose repository secrets to workflows from forked pull requests, so those runs need a trusted branch or maintainer-triggered rerun.
+
+## Security and test-data handling
+
+- Keep local `.env` files out of Git. `.gitignore` excludes `.env`; only the safe `.env.example` template should be committed.
+- Store CI configuration in GitHub Actions secrets and never print secret values in logs, attachments, or test output.
+- Use only Faker-generated fictional passenger data and the demo card value. Never use real personal or payment information in this test.
+- Confirmation card details are masked before logging and reporting. Review any new Allure attachment or logger field before adding it to ensure it does not expose sensitive values.
+- The GitHub Actions workflow grants only `contents: read` permission to its token.
+- Treat downloaded CI artifacts as internal test output and share them only with people authorized to access the repository.
 
 ## Troubleshooting
 
-- If browser startup reports a missing executable, run `npx playwright install chromium`.
-- If Allure cannot generate a report, verify that Java 11+ is available on `PATH`.
-- To inspect a failed trace, run `npx playwright show-trace <trace-file>` using the trace path in `test-results/`.
+- **Missing browser executable:** run `npx playwright install chromium`.
+- **Allure cannot start or generate a report:** verify Java 17+ is installed and available on `PATH`.
+- **`BASE_URL` is missing:** create `.env` locally from `.env.example`, or configure the `BASE_URL` repository secret for Actions.
+- **Inspect a failed run:** download the workflow artifact and open the trace with `npx playwright show-trace <trace-file>`.

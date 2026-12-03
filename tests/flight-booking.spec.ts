@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
 import {
-  attachment,
   description,
   epic,
   feature,
@@ -9,7 +8,6 @@ import {
   step,
   story,
 } from 'allure-js-commons';
-import { environment } from '../config/environment';
 import { ConfirmationPage } from '../pages/confirmation-page';
 import type { BookingConfirmation } from '../pages/confirmation-page';
 import { FlightResultsPage } from '../pages/flight-results-page';
@@ -51,10 +49,17 @@ test('books the cheapest available flight from Boston to London', async ({ page 
   let cheapestFlight!: FlightOption;
   await step('Calculate and validate the cheapest flight', async () => {
     cheapestFlight = findCheapestFlight(flights);
-    const lowestDisplayedPrice = Math.min(...flights.map((flight) => flight.price));
-    expect(cheapestFlight.price, 'The cheapest flight must equal the minimum displayed price').toBe(
-      lowestDisplayedPrice,
-    );
+    const displayedPrices = await resultsPage.getDisplayedPrices();
+    expect(displayedPrices, 'Every listed flight row must have a price').toHaveLength(flights.length);
+    expect(
+      cheapestFlight.price,
+      'The cheapest flight must equal the lowest price shown in the price column',
+    ).toBe(Math.min(...displayedPrices));
+    for (const price of displayedPrices) {
+      expect(price, 'No listed flight may be cheaper than the selected one').toBeGreaterThanOrEqual(
+        cheapestFlight.price,
+      );
+    }
   });
 
   const reportFlights = flights.map(
@@ -76,11 +81,6 @@ test('books the cheapest available flight from Boston to London', async ({ page 
     airline: cheapestFlight.airline,
     price: cheapestFlight.price,
   });
-  await attachment(
-    'Available flights and cheapest option',
-    JSON.stringify(flightReport, null, 2),
-    'application/json',
-  );
   await testInfo.attach('available-flights.json', {
     body: JSON.stringify(flightReport, null, 2),
     contentType: 'application/json',
@@ -113,11 +113,6 @@ test('books the cheapest available flight from Boston to London', async ({ page 
     amount: confirmation.amount,
     cardNumber: confirmation.cardNumber,
   });
-  await attachment(
-    'Booking confirmation',
-    JSON.stringify(confirmation, null, 2),
-    'application/json',
-  );
   await testInfo.attach('booking-confirmation.json', {
     body: JSON.stringify(confirmation, null, 2),
     contentType: 'application/json',
@@ -134,11 +129,10 @@ test('books the cheapest available flight from Boston to London', async ({ page 
       ? 'The confirmed amount matches the selected flight price.'
       : 'BlazeDemo returned a booking amount that differs from the selected flight price.',
   };
-  await attachment(
-    'Flight fare and confirmed amount comparison',
-    JSON.stringify(amountComparison, null, 2),
-    'application/json',
-  );
+  await testInfo.attach('amount-comparison.json', {
+    body: JSON.stringify(amountComparison, null, 2),
+    contentType: 'application/json',
+  });
   if (!amountMatchesSelectedFare) {
     logger.warn('BlazeDemo confirmation amount differs from selected fare', amountComparison);
   }
@@ -147,5 +141,13 @@ test('books the cheapest available flight from Boston to London', async ({ page 
     expect(confirmation.cardNumber).toMatch(/^(?:x+|\*+)\d{4}$/i);
     expect(confirmation.amount).toMatch(/^\d+(?:\.\d{1,2})?\s+[A-Z]{3}$/);
     expect(confirmedAmount, 'The confirmed amount must be greater than zero').toBeGreaterThan(0);
+  });
+
+  await step('Validate that the confirmed amount matches the selected flight price', async () => {
+    expect(
+      Math.round(confirmedAmount * 100),
+      `Confirmed amount (${confirmation.amount}) must equal the selected flight price (${cheapestFlight.price}). ` +
+        'Known BlazeDemo defect: confirmation amount is fixed at 555 USD.',
+    ).toBe(Math.round(cheapestFlight.price * 100));
   });
 });
