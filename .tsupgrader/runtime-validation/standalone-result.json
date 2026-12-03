@@ -1,0 +1,108 @@
+{
+  "planHash": "59bf7c3d666323a04c974b1d85852e9653ddc2d5e3f0dff8ed7ce5f3a6719d9d",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-03T20:29:45.9096934Z",
+  "retryCount": 3,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 12532,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "typescript-typecheck",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E flight-booking-automation@1.0.0 typecheck\r\n\u003E tsc --noEmit\r\n\r\n",
+        "durationMs": 3958
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": false,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 1,
+        "outputSample": "\r\n\u003E flight-booking-automation@1.0.0 pretest\r\n\u003E node -e \u0022require(\u0027fs\u0027).rmSync(\u0027allure-results\u0027, { recursive: true, force: true })\u0022\r\n\r\n\r\n\u003E flight-booking-automation@1.0.0 test\r\n\u003E playwright test\r\n\r\n\r\nRunning 1 test using 1 worker\r\n\r\n{\u0022timestamp\u0022:\u00222026-12-03T20:29:32.062Z\u0022,\u0022level\u0022:\u0022info\u0022,\u0022message\u0022:\u0022Available flights\u0022,\u0022context\u0022:{\u0022route\u0022:{\u0022fromPort\u0022:\u0022Boston\u0022,\u0022toPort\u0022:\u0022London\u0022},\u0022flights\u0022:[{\u0022flightNumber\u0022:\u002243\u0022,\u0022airline\u0022:\u0022Virgin America\u0022,\u0022departureTime\u0022:\u00221:43 AM\u0022,\u0022arrivalTime\u0022:\u00229:45 PM\u0022,\u0022displayedPrice\u0022:\u0022$472.56\u0022,\u0022price\u0022:472.56,\u0022currency\u0022:\u0022USD\u0022},{\u0022flightNumber\u0022:\u0022234\u0022,\u0022airline\u0022:\u0022United Airlines\u0022,\u0022departureTime\u0022:\u00227:43 AM\u0022,\u0022arrivalTime\u0022:\u002210:45 PM\u0022,\u0022displayedPrice\u0022:\u0022$432.98\u0022,\u0022price\u0022:432.98,\u0022currency\u0022:\u0022USD\u0022},{\u0022flightNumber\u0022:\u00229696\u0022,\u0022airline\u0022:\u0022Aer Lingus\u0022,\u0022departureTime\u0022:\u00225:27 AM\u0022,\u0022arrivalTime\u0022:\u00228:22 PM\u0022,\u0022displayedPrice\u0022:\u0022$200.98\u0022,\u0022price\u0022:200.98,\u0022currency\u0022:\u0022USD\u0022},{\u0022flightNumber\u0022:\u002212\u0022,\u0022airline\u0022:\u0022Virgin America\u0022,\u0022departureTime\u0022:\u002211:23 AM\u0022,\u0022arrivalTime\u0022:\u00221:45 PM\u0022,\u0022displayedPrice\u0022:\u0022$765.32\u0022,\u0022price\u0022:765.32,\u0022currency\u0022:\u0022USD\u0022},{\u0022flightNumber\u0022:\u00224346\u0022,\u0022airline\u0022:\u0022Lufthansa\u0022,\u0022departureTime\u0022:\u00221:45 AM\u0022,\u0022arrivalTime\u0022:\u00228:34 PM\u0022,\u0022displayedPrice\u0022:\u0022$233.98\u0022,\u0022price\u0022:233.98,\u0022currency\u0022:\u0022USD\u0022}],\u0022cheapestFlight\u0022:{\u0022flightNumber\u0022:\u00229696\u0022,\u0022airline\u0022:\u0022Aer Lingus\u0022,\u0022departureTime\u0022:\u00225:27 AM\u0022,\u0022arrivalTime\u0022:\u00228:22 PM\u0022,\u0022displayedPrice\u0022:\u0022$200.98\u0022,\u0022price\u0022:200.98,\u0022currency\u0022:\u0022USD\u0022}}}\r\n{\u0022timestamp\u0022:\u00222026-12-03T20:29:32.695Z\u0022,\u0022level\u0022:\u0022info\u0022,\u0022message\u0022:\u0022Purchase page reservation summary\u0022,\u0022context\u0022:{\u0022heading\u0022:\u0022Your flight from TLV to SFO has been reserved.\u0022,\u0022airline\u0022:\u0022United\u0022,\u0022flightNumber\u0022:\u0022UA954\u0022,\u0022price\u0022:\u0022400\u0022,\u0022feesAndTaxes\u0022:\u0022514.76\u0022,\u0022totalCost\u0022:\u0022914.76\u0022}}\r\n{\u0022timestamp\u0022:\u00222026-12-03T20:29:33.844Z\u0022,\u0022level\u0022:\u0022info\u0022,\u0022message\u0022:\u0022Booking confirmation\u0022,\u0022context\u0022:{\u0022bookingId\u0022:\u00221796329773812\u0022,\u0022status\u0022:\u0022PendingCapture\u0022,\u0022amount\u0022:\u0022555 USD\u0022,\u0022cardNumber\u0022:\u0022xxxxxxxxxxxx1111\u0022,\u0022expiration\u0022:\u002211/2018\u0022,\u0022authCode\u0022:\u0022888888\u0022,\u0022date\u0022:\u0022Thu, 03 Dec 2026 20:29:33 \u002B0000\u0022}}\r\n{\u0022timestamp\u0022:\u00222026-12-03T20:29:33.851Z\u0022,\u0022level\u0022:\u0022warn\u0022,\u0022message\u0022:\u0022Confirmed amount differs from the selected fare\u0022,\u0022context\u0022:{\u0022selectedFlight\u0022:{\u0022flightNumber\u0022:\u00229696\u0022,\u0022airline\u0022:\u0022Aer Lingus\u0022,\u0022displayedPrice\u0022:\u0022$200.98\u0022,\u0022amount\u0022:200.98,\u0022currency\u0022:\u0022USD\u0022},\u0022submittedToPurchasePage\u0022:{\u0022flightNumber\u0022:\u00229696\u0022,\u0022airline\u0022:\u0022Aer Lingus\u0022,\u0022price\u0022:200.98,\u0022fromPort\u0022:\u0022Boston\u0022,\u0022toPort\u0022:\u0022London\u0022},\u0022purchasePageShows\u0022:{\u0022heading\u0022:\u0022Your flight from TLV to SFO has been reserved.\u0022,\u0022airline\u0022:\u0022United\u0022,\u0022flightNumber\u0022:\u0022UA954\u0022,\u0022price\u0022:\u0022400\u0022,\u0022feesAndTaxes\u0022:\u0022514.76\u0022,\u0022totalCost\u0022:\u0022914.76\u0022},\u0022fareSubmittedToConfirmation\u0022:false,\u0022confirmationShows\u0022:{\u0022amount\u0022:\u0022555 USD\u0022,\u0022parsedAmount\u0022:{\u0022amount\u0022:555,\u0022currency\u0022:\u0022USD\u0022},\u0022status\u0022:\u0022PendingCapture\u0022,\u0022expiration\u0022:\u002211/2018\u0022},\u0022enteredExpiration\u0022:\u002204/2031\u0022,\u0022amountMatchesSelectedFare\u0022:false}}\r\n{\u0022timestamp\u0022:\u00222026-12-03T20:29:33.854Z\u0022,\u0022level\u0022:\u0022error\u0022,\u0022message\u0022:\u0022Soft assertion failures\u0022,\u0022context\u0022:{\u0022count\u0022:4,\u0022softFailures\u0022:[\u0022Error: Purchase page must show the selected airline\\n\\n\\u001b[2mexpect(\\u001b[22m\\u001b[31mreceived\\u001b[39m\\u001b[2m).\\u001b[22mtoBe\\u001b[2m(\\u001b[22m\\u001b[32mexpected\\u001b[39m\\u001b[2m) // Object.is equality\\u001b[22m\\n\\nExpected: \\u001b[32m\\\u0022Aer Lingus\\\u0022\\u001b[39m\\nReceived: \\u001b[31m\\\u0022United\\\u0022\\u001b[39m\u0022,\u0022Error: Purchase page must show the selected flight number\\n\\n\\u001b[2mexpect(\\u001b[22m\\u001b[31mreceived\\u001b[39m\\u001b[2m).\\u001b[22mtoContain\\u001b[2m(\\u001b[22m\\u001b[32mexpected\\u001b[39m\\u001b[2m) // indexOf\\u001b[22m\\n\\nExpected substring: \\u001b[32m\\\u00229696\\\u0022\\u001b[39m\\nReceived string:    \\u001b[31m\\\u0022UA954\\\u0022\\u001b[39m\u0022,\u0022Error: Purchase page price must equal the selected fare\\n\\n\\u001b[2mexpect(\\u001b[22m\\u001b[31mreceived\\u001b[39m\\u001b[2m).\\u001b[22mtoBe\\u001b[2m(\\u001b[22m\\u001b[32mexpected\\u001b[39m\\u001b[2m) // Object.is equality\\u001b[22m\\n\\nExpected: \\u001b[32m20098\\u001b[39m\\nReceived: \\u001b[31m40000\\u001b[39m\u0022,\u0022Error: Validation 4: confirmed amount (555 USD) must equal the selected fare ($200.98)\\n\\n\\u001b[2mexpect(\\u001b[22m\\u001b[31mreceived\\u001b[39m\\u001b[2m).\\u001b[22mtoBe\\u001b[2m(\\u001b[22m\\u001b[32mexpected\\u001b[39m\\u001b[2m) // Object.is equality\\u001b[22m\\n\\nExpected: \\u001b[32m20098\\u001b[3\n\u2026[truncated]",
+        "durationMs": 10269,
+        "testResults": {
+          "testFramework": "unknown",
+          "runnerDetectedFrom": "none",
+          "testsTotal": 0,
+          "testsPassed": 0,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": true
+        }
+      },
+      {
+        "name": "allure-report-generation",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E flight-booking-automation@1.0.0 allure:generate\r\n\u003E allure generate allure-results --clean -o allure-report\r\n\r\nReport successfully generated to allure-report\r\n",
+        "durationMs": 10977
+      }
+    ],
+    "executions": [
+      {
+        "source": "setup[0]",
+        "resolvedExecutable": "C:\\Users\\HP\\AppData\\Roaming\\npm\\npm.CMD",
+        "args": [
+          "ci"
+        ],
+        "cwd": "C:\\AV\\flight-booking-automation",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "typescript-typecheck",
+        "resolvedExecutable": "C:\\Users\\HP\\AppData\\Roaming\\npm\\npm.CMD",
+        "args": [
+          "run",
+          "typecheck"
+        ],
+        "cwd": "C:\\AV\\flight-booking-automation",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Users\\HP\\AppData\\Roaming\\npm\\npm.CMD",
+        "args": [
+          "test"
+        ],
+        "cwd": "C:\\AV\\flight-booking-automation",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "allure-report-generation",
+        "resolvedExecutable": "C:\\Users\\HP\\AppData\\Roaming\\npm\\npm.CMD",
+        "args": [
+          "run",
+          "allure:generate"
+        ],
+        "cwd": "C:\\AV\\flight-booking-automation",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      }
+    ]
+  }
+}

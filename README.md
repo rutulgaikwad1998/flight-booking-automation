@@ -68,17 +68,18 @@ config/
   environment.ts             Loads and validates BASE_URL
 pages/
   home-page.ts               Opens BlazeDemo and searches for flights
-  flight-results-page.ts     Reads flight details and selects a result
-  purchase-page.ts           Enters passenger and demo payment details
-  confirmation-page.ts       Reads booking confirmation data
+  flight-results-page.ts     Reads visible/submitted flight data and route, captures purchase POST fields
+  purchase-page.ts           Reads reservation summary/form values and submits purchase details
+  confirmation-page.ts       Reads raw booking confirmation values
 test-data/
   passenger-data.ts          Creates per-run Faker passenger data
 tests/
-  flight-booking.spec.ts     End-to-end scenario, assertions, and Allure reporting
+  flight-booking.spec.ts     End-to-end steps, soft assertions, and Allure evidence
 utils/
   flight-pricing.ts          Finds the lowest-priced flight
+  card.ts                    Validates and masks card-number strings
   logger.ts                  Provides structured test logging
-  money.ts                   Parses displayed currency values
+  money.ts                   Parses money/currency and converts amounts to cents
 .github/workflows/
   playwright.yml             GitHub Actions test workflow
 playwright.config.ts         Browser, reporter, retries, and failure artifacts
@@ -88,34 +89,59 @@ package.json                 Commands and development dependencies
 
 ### Page Object Model
 
-Each page class owns the locators and actions for one page. For example, `FlightResultsPage` extracts airline, flight number, and price, then selects the row identified by the test. The test itself coordinates the journey and owns the scenario assertions. Shared utilities handle pricing, money parsing, logging, and data generation.
+Each page class owns the locators, interactions, and data extraction for one page. `FlightResultsPage` reads the displayed flight details and hidden form values, captures the searched route, and records the purchase request fields. `PurchasePage` reads the reservation summary, enters and reads passenger/payment fields, and captures submitted field names. `ConfirmationPage` reads the raw values from the confirmation table. The test coordinates the journey and owns all assertions; page objects do not assert.
 
 Locators use Playwright's auto-waiting behavior. The framework does not use fixed sleeps.
 
-### Test scenario and validations
+### Validation strategy
 
-The test opens BlazeDemo, searches Boston to London, extracts the available flight details, and selects the cheapest flight. It then enters Faker-generated passenger data and demo payment details, including the generated passenger name in the **Name on Card** field. After purchase, it captures the booking ID, amount, and masked card details.
+The test uses `expect.soft()` for workflow and assessment validations so one product mismatch does not prevent later steps, evidence capture, or reporting. Three page-load gates remain hard assertions because the following steps require the expected page:
 
-The assessment's four required criteria are implemented as real, hard assertions:
+- Results page: expected `reserve.php` URL and Boston-to-London heading.
+- Purchase page: expected `purchase.php` URL.
+- Confirmation page: expected `confirmation.php` URL and thank-you heading.
 
-1. **Flight availability:** at least one flight must be listed.
-2. **Cheapest-flight selection:** the test independently re-reads every price from the results table's price column, checks that the price count matches the flight count, verifies the chosen fare equals the displayed minimum, and checks that no listed fare is lower.
-3. **Booking ID:** the confirmation must contain a non-empty booking ID.
-4. **Amount verification:** the confirmed amount in cents must equal the selected flight price in cents.
+The final **Fail the test if any soft assertion failed** step reads `testInfo.errors`, logs every soft-assertion failure, and performs a hard assertion that the error list is empty. Thus the test completes the flow and captures its evidence, but the Playwright test still fails if any soft assertion failed.
 
-The test also validates that the confirmation amount has a valid currency format and is positive. It attaches the available flights, booking confirmation, and fare comparison as JSON using `testInfo.attach()` before the final amount assertion.
+| Workflow step | Assertions and evidence |
+| --- | --- |
+| Steps 1–4: Open and search | Open BlazeDemo and search Boston to London. |
+| Step 5: Results | Hard-check the results URL and heading; soft-check the submitted route and that at least one flight is available. |
+| Step 6: Flight details | Soft-check each flight's airline, visible flight number, submitted flight number, currency, positive fare, and displayed-versus-submitted fare. |
+| Step 7: Cheapest flight | Soft-check that the selected fare is the lowest submitted fare and that no other flight is cheaper. |
+| Step 8: Flight evidence | Log and attach `available-flights.json`. |
+| Step 9: Select and reserve | Hard-check the purchase URL; soft-check the submitted flight data and purchase-page airline, flight number, price, and total calculation. |
+| Step 10: Passenger/payment form | Enter all fields, including **Name on Card**, and soft-check the values read back from the form. |
+| Step 11: Submit purchase | Soft-check that all required passenger and payment fields were posted. |
+| Step 12: Confirmation page | Hard-check the confirmation URL and heading. |
+| Step 13: Confirmation evidence | Capture and attach `booking-confirmation.json`; soft-check that the card number is masked and ends in the entered four digits. |
+| Step 14: Booking ID | Soft-check that the booking ID is numeric. |
+| Step 15: Amount and fare trail | Attach `fare-trail.json`; soft-check the amount format, positive amount, matching currency, and amount equality. |
+| Final aggregation | Log all accumulated soft failures and fail the test if any exist. |
 
-### Known BlazeDemo defect (criterion 4)
+### Currency handling
 
-The amount-equality assertion is intentionally enabled because the assessment requires it. On the live site, BlazeDemo has been observed to show **United UA954 / $400 / total $914.76** on the purchase page and **$555 USD** on the confirmation page, regardless of the selected flight (for example, a cheapest fare of **$200.98**).
+The results page displays fares with `$`, the confirmation page uses an ISO currency code such as `USD`, and the purchase page displays numbers without a currency marker. `parseCurrencyAmount()` normalizes `$` to `USD`, reads ISO codes directly, and uses `USD` as the purchase-page default. Comparisons use integer cents via `toCents()` to avoid floating-point rounding errors. No exchange-rate conversion is performed; the values are treated as US dollars.
 
-As a result, criterion 4 is expected to fail against the current live site. This is a reported product defect, not a framework error: criteria 1–3 and the preceding booking steps pass, and the `amount-comparison.json` attachment is recorded before the failing assertion as evidence. The assertion is not suppressed with `test.fail()`, `expect.soft()`, or a skip. If BlazeDemo fixes its amount behavior, the same test should pass without changing the assertion.
+### Known BlazeDemo defect
+
+The selected fare (for example, Aer Lingus flight 9696 at **$200.98**) is correctly submitted to `purchase.php`. However, the live purchase page always displays **TLV → SFO**, **United UA954**, **Price 400**, and **Total 914.76**, regardless of the selected flight. Its purchase form posts to the absolute `https://blazedemo.com/confirmation.php` URL and does not submit flight or price fields. The confirmation page then consistently returns **555 USD**, card `xxxxxxxxxxxx1111`, and expiration `11/2018`.
+
+The live-site run is therefore expected to record soft failures for the purchase-page airline, flight number, and price, plus Validation 4 for the confirmation amount. In the verified run, all other checks pass and workflow steps continue. The final aggregation step fails the Playwright test and lists the recorded soft failures. `fare-trail.json` is attached before aggregation and shows where the selected fare is lost.
 
 ### Dynamic test data with Faker
 
 `createPassengerData()` in `test-data/passenger-data.ts` generates a new fictitious passenger name, address, city, state, ZIP code, and future card expiration date for each test execution. This prevents the test from relying on a static passenger profile.
 
-The card type and four-digit dummy card value are intentionally fixed for BlazeDemo's demo form. The test does not use or generate real payment information. The confirmation parser masks the card value before it is logged or attached.
+The card type and four-digit dummy card value are intentionally fixed for BlazeDemo's demo form. The test does not use or generate real payment information. `utils/card.ts` checks and masks the card value before it is logged or attached.
+
+### Assumptions
+
+- The results-page `$` symbol and unmarked purchase-page amounts represent USD.
+- BlazeDemo returns the same five flight rows for every searched route.
+- The purchase form posts directly to the absolute `https://blazedemo.com/confirmation.php` URL; `BASE_URL` controls the entry page only.
+- BlazeDemo does not validate the passenger/payment form fields.
+- The credit-card value is the four-digit demo value `1111`, not a real card number.
 
 ## Allure reports
 
@@ -166,7 +192,7 @@ Replace `<trace-file>.zip` with the trace filename present in the extracted fold
 
 ## GitHub Actions / CI execution
 
-The workflow at `.github/workflows/playwright.yml` runs only when manually dispatched. Push and pull-request triggers are commented out:
+The workflow at `.github/workflows/playwright.yml` uses only the `workflow_dispatch` trigger; it does not run automatically on push or pull request:
 
 - To start a run manually, open the repository's **Actions** tab, select **Playwright Tests**, and choose **Run workflow**.
 
@@ -177,11 +203,10 @@ The job runs on Ubuntu, has a 15-minute timeout, and cancels an older run when a
 3. Installs the locked npm dependencies with `npm ci`.
 4. Installs Chromium and its Linux dependencies.
 5. Runs `npm run typecheck` and `npm test`.
-6. If Playwright reports a failed assertion, marks that step as allowed to fail and adds a workflow warning so report generation and artifact upload can continue.
-7. Generates the Allure HTML report when results exist.
-8. Uploads Allure results/report and Playwright failure artifacts, including when a test fails; artifacts are retained for 14 days.
+6. Generates the Allure HTML report when results exist.
+7. Uploads Allure results/report and Playwright failure artifacts, including when a test fails; artifacts are retained for 14 days.
 
-Playwright's assertion failures remain failed in the Allure report and test artifacts, while the overall workflow can complete successfully. Install, type-check, report-generation, or artifact-upload errors can still fail the workflow.
+If a test fails, `npm test` fails the workflow. The Allure generation and artifact-upload steps use `if: always()`, so the report, screenshots, and traces are still uploaded for diagnosis.
 
 ### Configure the CI URL
 
@@ -191,7 +216,7 @@ Add a repository Actions secret named `BASE_URL`:
 2. Select **New repository secret**.
 3. Set the name to `BASE_URL` and the value to the target base URL.
 
-The workflow injects this secret as an environment variable. It is not written to the repository or included as an Allure parameter. GitHub does not expose repository secrets to workflows from forked pull requests, so those runs need a trusted branch or maintainer-triggered rerun.
+The workflow injects this secret as an environment variable. It is not written to the repository or included as an Allure parameter.
 
 ## Security and test-data handling
 
