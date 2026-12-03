@@ -123,23 +123,15 @@ The workflow uploads an artifact named `playwright-allure-results`, containing t
 
 1. Open the repository's **Actions** tab and select the completed **Playwright Tests** workflow run.
 2. Download `playwright-allure-results` from the run's **Artifacts** section. GitHub downloads it as a ZIP file.
-3. Extract it from PowerShell. Update the ZIP path if your browser saved it elsewhere:
+3. Open PowerShell in the cloned project root (the folder containing `package.json`). Extract the ZIP and open the generated report:
 
    ```powershell
-   Expand-Archive `
-     -LiteralPath "$HOME\Downloads\playwright-allure-results.zip" `
-     -DestinationPath ".\downloaded-ci-artifacts" `
-     -Force
-   ```
-
-4. Ensure the project dependencies are installed and Java 17+ is available, then open the extracted report:
-
-   ```powershell
+   Expand-Archive -LiteralPath "$HOME\Downloads\playwright-allure-results.zip" -DestinationPath ".\downloaded-ci-artifacts" -Force
    npm ci
    npx allure open ".\downloaded-ci-artifacts\allure-report"
    ```
 
-   Allure starts a local server and opens the report in a browser. Keep the terminal open while viewing it.
+   Change the ZIP path if your browser saved it somewhere else. Run `npm ci` once if the project dependencies are not installed. Java 17+ must be available on `PATH`. `npx allure open` starts a local report server and opens the report in your browser; keep the terminal open while viewing it, then press `Ctrl+C` to stop the server.
 
 If the ZIP contains only `allure-results` and no generated `allure-report` folder, generate the report from those extracted raw results:
 
