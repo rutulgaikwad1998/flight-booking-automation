@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { allure } from 'allure-playwright';
+import {
+  attachment,
+  description,
+  epic,
+  feature,
+  parameter,
+  severity,
+  step,
+  story,
+} from 'allure-js-commons';
 import { environment } from '../config/environment';
 import { ConfirmationPage } from '../pages/confirmation-page';
 import type { BookingConfirmation } from '../pages/confirmation-page';
@@ -13,34 +22,34 @@ import { logger } from '../utils/logger';
 import { parseMoney } from '../utils/money';
 
 test('books the cheapest available flight from Boston to London', async ({ page }, testInfo) => {
-  await allure.epic('Travel Booking');
-  await allure.feature('Flight Booking');
-  await allure.story('Cheapest Flight Booking');
-  await allure.severity('critical');
-  await allure.description(
+  await epic('Travel Booking');
+  await feature('Flight Booking');
+  await story('Cheapest Flight Booking');
+  await severity('critical');
+  await description(
     'Searches Boston to London, books the lowest-priced available flight, and validates the confirmation.',
   );
-  await allure.parameter('Browser', testInfo.project.use.browserName ?? 'chromium');
-  await allure.parameter('Execution environment', process.env.CI ? 'GitHub Actions' : 'local');
+  await parameter('Browser', testInfo.project.use.browserName ?? 'chromium');
+  await parameter('Execution environment', process.env.CI ? 'GitHub Actions' : 'local');
 
   const homePage = new HomePage(page);
-  await allure.step('Launch BlazeDemo and search Boston to London', async () => {
+  await step('Launch BlazeDemo and search Boston to London', async () => {
     await homePage.open();
     await homePage.searchFlights('Boston', 'London');
   });
 
   const resultsPage = new FlightResultsPage(page);
   let flights: FlightOption[] = [];
-  await allure.step('Verify the results page and extract flight details', async () => {
+  await step('Verify the results page and extract flight details', async () => {
     await expect(page.getByRole('heading', { name: 'Flights from Boston to London' })).toBeVisible();
     flights = await resultsPage.getFlightOptions();
   });
-  await allure.step('Validate that flights are available', async () => {
+  await step('Validate that flights are available', async () => {
     expect(flights.length, 'At least one flight must be available').toBeGreaterThan(0);
   });
 
   let cheapestFlight!: FlightOption;
-  await allure.step('Calculate and validate the cheapest flight', async () => {
+  await step('Calculate and validate the cheapest flight', async () => {
     cheapestFlight = findCheapestFlight(flights);
     const lowestDisplayedPrice = Math.min(...flights.map((flight) => flight.price));
     expect(cheapestFlight.price, 'The cheapest flight must equal the minimum displayed price').toBe(
@@ -67,7 +76,7 @@ test('books the cheapest available flight from Boston to London', async ({ page 
     airline: cheapestFlight.airline,
     price: cheapestFlight.price,
   });
-  await allure.attachment(
+  await attachment(
     'Available flights and cheapest option',
     JSON.stringify(flightReport, null, 2),
     'application/json',
@@ -77,26 +86,26 @@ test('books the cheapest available flight from Boston to London', async ({ page 
     contentType: 'application/json',
   });
 
-  await allure.step('Select the cheapest flight', () =>
+  await step('Select the cheapest flight', () =>
     resultsPage.selectFlight(cheapestFlight.rowIndex),
   );
 
   const purchasePage = new PurchasePage(page);
   const passengerData = createPassengerData();
-  await allure.step('Enter dummy passenger and payment details', () =>
+  await step('Enter dummy passenger and payment details', () =>
     purchasePage.enterPassengerDetails(passengerData),
   );
-  await allure.step('Purchase the selected flight', async () => {
+  await step('Purchase the selected flight', async () => {
     await purchasePage.purchaseFlight();
     await expect(page.getByRole('heading', { name: 'Thank you for your purchase today!' })).toBeVisible();
   });
 
   const confirmationPage = new ConfirmationPage(page);
   let confirmation!: BookingConfirmation;
-  await allure.step('Capture booking ID, amount, and masked card number', async () => {
+  await step('Capture booking ID, amount, and masked card number', async () => {
     confirmation = await confirmationPage.getBookingConfirmation();
   });
-  await allure.step('Validate that a booking ID was generated', async () => {
+  await step('Validate that a booking ID was generated', async () => {
     expect(confirmation.bookingId.trim(), 'A booking ID must be generated').not.toBe('');
   });
   logger.info('Booking confirmation', {
@@ -104,7 +113,7 @@ test('books the cheapest available flight from Boston to London', async ({ page 
     amount: confirmation.amount,
     cardNumber: confirmation.cardNumber,
   });
-  await allure.attachment(
+  await attachment(
     'Booking confirmation',
     JSON.stringify(confirmation, null, 2),
     'application/json',
@@ -125,7 +134,7 @@ test('books the cheapest available flight from Boston to London', async ({ page 
       ? 'The confirmed amount matches the selected flight price.'
       : 'BlazeDemo returned a booking amount that differs from the selected flight price.',
   };
-  await allure.attachment(
+  await attachment(
     'Flight fare and confirmed amount comparison',
     JSON.stringify(amountComparison, null, 2),
     'application/json',
@@ -134,7 +143,7 @@ test('books the cheapest available flight from Boston to London', async ({ page 
     logger.warn('BlazeDemo confirmation amount differs from selected fare', amountComparison);
   }
 
-  await allure.step('Validate that the confirmed amount is a positive currency amount', async () => {
+  await step('Validate that the confirmed amount is a positive currency amount', async () => {
     expect(confirmation.cardNumber).toMatch(/^(?:x+|\*+)\d{4}$/i);
     expect(confirmation.amount).toMatch(/^\d+(?:\.\d{1,2})?\s+[A-Z]{3}$/);
     expect(confirmedAmount, 'The confirmed amount must be greater than zero').toBeGreaterThan(0);
