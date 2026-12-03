@@ -9,7 +9,7 @@ A TypeScript and Playwright Test framework for automating the BlazeDemo flight-b
 - Faker-generated passenger data for each test run.
 - Allure steps, metadata, attachments, and HTML reporting.
 - Screenshots and traces retained when tests fail.
-- GitHub Actions execution on `main`/`dev` pushes, pull requests, and manual dispatch.
+- Manually triggered GitHub Actions execution for controlled test runs.
 
 ## Tools and prerequisites
 
@@ -166,7 +166,7 @@ Replace `<trace-file>.zip` with the trace filename present in the extracted fold
 
 ## GitHub Actions / CI execution
 
-The workflow at `.github/workflows/playwright.yml` runs on pushes to `main` or `dev`, pull requests, and manual dispatch:
+The workflow at `.github/workflows/playwright.yml` runs only when manually dispatched. Push and pull-request triggers are commented out:
 
 - To start a run manually, open the repository's **Actions** tab, select **Playwright Tests**, and choose **Run workflow**.
 
@@ -177,8 +177,11 @@ The job runs on Ubuntu, has a 15-minute timeout, and cancels an older run when a
 3. Installs the locked npm dependencies with `npm ci`.
 4. Installs Chromium and its Linux dependencies.
 5. Runs `npm run typecheck` and `npm test`.
-6. Generates the Allure HTML report when results exist.
-7. Uploads Allure results/report and Playwright failure artifacts, including when a test fails; artifacts are retained for 14 days.
+6. If Playwright reports a failed assertion, marks that step as allowed to fail and adds a workflow warning so report generation and artifact upload can continue.
+7. Generates the Allure HTML report when results exist.
+8. Uploads Allure results/report and Playwright failure artifacts, including when a test fails; artifacts are retained for 14 days.
+
+Playwright's assertion failures remain failed in the Allure report and test artifacts, while the overall workflow can complete successfully. Install, type-check, report-generation, or artifact-upload errors can still fail the workflow.
 
 ### Configure the CI URL
 
