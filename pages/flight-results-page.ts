@@ -36,6 +36,11 @@ export class FlightResultsPage {
     return flights;
   }
 
+  async getDisplayedPrices(): Promise<number[]> {
+    const priceCells = this.page.locator('table tbody tr td:nth-of-type(6)');
+    return (await priceCells.allInnerTexts()).map(parseMoney);
+  }
+
   async selectFlight(rowIndex: number): Promise<void> {
     const row = this.page.locator('table tbody tr').nth(rowIndex);
     await row.getByRole('button', { name: 'Choose This Flight' }).click();

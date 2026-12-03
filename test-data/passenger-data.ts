@@ -1,7 +1,8 @@
 import { faker } from '@faker-js/faker';
 
-export interface PassengerData {
+export interface PassengerDetails {
   name: string;
+  nameOnCard: string;
   address: string;
   city: string;
   state: string;
@@ -12,11 +13,13 @@ export interface PassengerData {
   creditCardYear: string;
 }
 
-export function createPassengerData(): PassengerData {
+export function createPassengerData(): PassengerDetails {
   const expirationDate = faker.date.future({ years: 5 });
+  const name = faker.person.fullName();
 
   return {
-    name: faker.person.fullName(),
+    name,
+    nameOnCard: name,
     address: faker.location.streetAddress(),
     city: faker.location.city(),
     state: faker.location.state({ abbreviated: true }),

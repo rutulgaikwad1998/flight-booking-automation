@@ -9,13 +9,13 @@ A TypeScript and Playwright Test framework for automating the BlazeDemo flight-b
 - Faker-generated passenger data for each test run.
 - Allure steps, metadata, attachments, and HTML reporting.
 - Screenshots and traces retained when tests fail.
-- Manually triggered GitHub Actions execution for controlled test runs.
+- GitHub Actions execution on `main`/`dev` pushes, pull requests, and manual dispatch.
 
 ## Tools and prerequisites
 
 | Tool/package | Purpose |
 | --- | --- |
-| Node.js 22 (20.19+ minimum) and npm 10+ | Runtime and dependency management |
+| Node.js 22.13+ (or 20.19+) and npm 10+ | Runtime and dependency management |
 | `@playwright/test` | Browser automation, assertions, and test runner |
 | `typescript` and `@types/node` | TypeScript compilation and Node.js types |
 | `@faker-js/faker` | Fresh fictional passenger data |
@@ -35,6 +35,14 @@ From the repository root, run:
 npm ci
 npx playwright install chromium
 Copy-Item .env.example .env
+```
+
+For macOS/Linux Bash:
+
+```bash
+npm ci
+npx playwright install chromium
+cp .env.example .env
 ```
 
 Set `BASE_URL` in `.env` to the BlazeDemo base URL. `.env.example` contains the variable name and a non-secret example value. The framework fails fast when `BASE_URL` is missing or blank.
@@ -86,17 +94,22 @@ Locators use Playwright's auto-waiting behavior. The framework does not use fixe
 
 ### Test scenario and validations
 
-The test performs these steps:
+The test opens BlazeDemo, searches Boston to London, extracts the available flight details, and selects the cheapest flight. It then enters Faker-generated passenger data and demo payment details, including the generated passenger name in the **Name on Card** field. After purchase, it captures the booking ID, amount, and masked card details.
 
-1. Opens BlazeDemo and searches from Boston to London.
-2. Verifies that the results page is displayed and at least one flight is available.
-3. Extracts flight details and confirms the selected flight has the minimum displayed price.
-4. Selects that flight and enters generated passenger details plus safe demo payment data.
-5. Completes the purchase and reads the booking ID, amount, and masked card details.
-6. Verifies that a booking ID was generated and the confirmation amount is a positive, valid currency value.
-7. Attaches flight, confirmation, and fare-comparison data to the Allure result.
+The assessment's four required criteria are implemented as real, hard assertions:
 
-The live BlazeDemo site has returned different values for the results fare, purchase fare, and confirmation amount. To avoid a brittle assertion against inconsistent site behavior, the test records whether the confirmed amount matches the selected fare and asserts that the confirmed amount is valid and positive. See the attached comparison in the Allure report for each run.
+1. **Flight availability:** at least one flight must be listed.
+2. **Cheapest-flight selection:** the test independently re-reads every price from the results table's price column, checks that the price count matches the flight count, verifies the chosen fare equals the displayed minimum, and checks that no listed fare is lower.
+3. **Booking ID:** the confirmation must contain a non-empty booking ID.
+4. **Amount verification:** the confirmed amount in cents must equal the selected flight price in cents.
+
+The test also validates that the confirmation amount has a valid currency format and is positive. It attaches the available flights, booking confirmation, and fare comparison as JSON using `testInfo.attach()` before the final amount assertion.
+
+### Known BlazeDemo defect (criterion 4)
+
+The amount-equality assertion is intentionally enabled because the assessment requires it. On the live site, BlazeDemo has been observed to show **United UA954 / $400 / total $914.76** on the purchase page and **$555 USD** on the confirmation page, regardless of the selected flight (for example, a cheapest fare of **$200.98**).
+
+As a result, criterion 4 is expected to fail against the current live site. This is a reported product defect, not a framework error: criteria 1–3 and the preceding booking steps pass, and the `amount-comparison.json` attachment is recorded before the failing assertion as evidence. The assertion is not suppressed with `test.fail()`, `expect.soft()`, or a skip. If BlazeDemo fixes its amount behavior, the same test should pass without changing the assertion.
 
 ### Dynamic test data with Faker
 
@@ -153,11 +166,11 @@ Replace `<trace-file>.zip` with the trace filename present in the extracted fold
 
 ## GitHub Actions / CI execution
 
-The workflow at `.github/workflows/playwright.yml` runs only when manually dispatched:
+The workflow at `.github/workflows/playwright.yml` runs on pushes to `main` or `dev`, pull requests, and manual dispatch:
 
-- Open the repository's **Actions** tab, select **Playwright Tests**, and choose **Run workflow**.
+- To start a run manually, open the repository's **Actions** tab, select **Playwright Tests**, and choose **Run workflow**.
 
-The job runs on Ubuntu and performs these steps:
+The job runs on Ubuntu, has a 15-minute timeout, and cancels an older run when a newer run for the same workflow/ref starts. It performs these steps:
 
 1. Checks out the repository with read-only `contents` permission.
 2. Sets up Node.js 22 and Java 17.
@@ -165,7 +178,7 @@ The job runs on Ubuntu and performs these steps:
 4. Installs Chromium and its Linux dependencies.
 5. Runs `npm run typecheck` and `npm test`.
 6. Generates the Allure HTML report when results exist.
-7. Uploads Allure results/report and Playwright failure artifacts, including when a test fails.
+7. Uploads Allure results/report and Playwright failure artifacts, including when a test fails; artifacts are retained for 14 days.
 
 ### Configure the CI URL
 
@@ -175,7 +188,7 @@ Add a repository Actions secret named `BASE_URL`:
 2. Select **New repository secret**.
 3. Set the name to `BASE_URL` and the value to the target base URL.
 
-The workflow injects this secret as an environment variable. It is not written to the repository or included as an Allure parameter.
+The workflow injects this secret as an environment variable. It is not written to the repository or included as an Allure parameter. GitHub does not expose repository secrets to workflows from forked pull requests, so those runs need a trusted branch or maintainer-triggered rerun.
 
 ## Security and test-data handling
 
