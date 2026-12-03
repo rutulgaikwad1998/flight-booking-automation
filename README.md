@@ -9,7 +9,7 @@ A TypeScript and Playwright Test framework for automating the BlazeDemo flight-b
 - Faker-generated passenger data for each test run.
 - Allure steps, metadata, attachments, and HTML reporting.
 - Screenshots and traces retained when tests fail.
-- GitHub Actions execution for pushes, pull requests, and manual runs.
+- Manually triggered GitHub Actions execution for controlled test runs.
 
 ## Tools and prerequisites
 
@@ -153,11 +153,9 @@ Replace `<trace-file>.zip` with the trace filename present in the extracted fold
 
 ## GitHub Actions / CI execution
 
-The workflow at `.github/workflows/playwright.yml` runs on:
+The workflow at `.github/workflows/playwright.yml` runs only when manually dispatched:
 
-- Pushes to the repository.
-- Pull requests.
-- Manual dispatch from the Actions tab.
+- Open the repository's **Actions** tab, select **Playwright Tests**, and choose **Run workflow**.
 
 The job runs on Ubuntu and performs these steps:
 
@@ -177,7 +175,7 @@ Add a repository Actions secret named `BASE_URL`:
 2. Select **New repository secret**.
 3. Set the name to `BASE_URL` and the value to the target base URL.
 
-The workflow injects this secret as an environment variable. It is not written to the repository or included as an Allure parameter. Secrets are not available to workflows triggered from forked pull requests under GitHub's standard security rules, so those runs may require a trusted branch or maintainer-triggered rerun.
+The workflow injects this secret as an environment variable. It is not written to the repository or included as an Allure parameter.
 
 ## Security and test-data handling
 
